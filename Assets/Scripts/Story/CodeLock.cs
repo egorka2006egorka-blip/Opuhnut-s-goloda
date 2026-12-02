@@ -209,6 +209,7 @@ public class CodeLock : Interactable
             var cam = Camera.main;
             if (!gate.IsOpen) gate.Toggle(cam != null ? cam.transform.position : transform.position + transform.forward);
         }
+        GetComponent<BoilerRoomTeaScene>()?.Play();
     }
 
     void OnGUI()

@@ -43,6 +43,12 @@ public class FirstPersonController : MonoBehaviour
     public float MoveAmount { get; private set; }
     public bool IsGrounded => controller.isGrounded;
     public bool ThirdPerson { get; private set; }
+    public bool IsSeated => seatColliders != null;
+    public Vector3 StandingPosition => IsSeated ? standPosition : transform.position;
+
+    Collider[] seatColliders;
+    Vector3 standPosition;
+    float seatYaw;
     /// <summary>Множитель чувствительности мыши (меньше 1 при прицеливании).</summary>
     public float LookSensitivityScale { get; set; } = 1f;
 
@@ -113,7 +119,12 @@ public class FirstPersonController : MonoBehaviour
         if (mouse != null && lookActive)
         {
             Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity * LookSensitivityScale * GameSettings.MouseSensitivity;
-            transform.Rotate(0f, delta.x, 0f, Space.Self);
+            if (IsSeated)
+            {
+                float yaw = Mathf.Clamp(Mathf.DeltaAngle(seatYaw, transform.eulerAngles.y) + delta.x, -60f, 60f);
+                transform.rotation = Quaternion.Euler(0f, seatYaw + yaw, 0f);
+            }
+            else transform.Rotate(0f, delta.x, 0f, Space.Self);
             Pitch = Mathf.Clamp(Pitch - delta.y, minPitch, maxPitch);
         }
 
@@ -129,7 +140,7 @@ public class FirstPersonController : MonoBehaviour
             sprint = Controls.IsPressed(GameAction.Sprint) && input.y > 0f;
             jump = Controls.WasPressed(GameAction.Jump);
         }
-        Locomotion(input, sprint, jump, Time.deltaTime);
+        if (!IsSeated) Locomotion(input, sprint, jump, Time.deltaTime);
         UpdateCamera();
     }
 
@@ -181,7 +192,7 @@ public class FirstPersonController : MonoBehaviour
         // Голова опускается при каждом шаге (два раза за цикл) и чуть качается в стороны.
         float bobY = -Mathf.Abs(Mathf.Sin(StepPhase)) * bobAmount * bobBlend;
         float bobX = Mathf.Cos(StepPhase) * bobAmount * 0.4f * bobBlend;
-        cameraPivot.localPosition = new Vector3(bobX, eyeHeight + bobY + EyeOffset, 0f);
+        cameraPivot.localPosition = new Vector3(bobX, eyeHeight + bobY + EyeOffset - (IsSeated ? 0.48f : 0f), 0f);
         // Отдача: камера быстро подбрасывается и плавно возвращается.
         recoilTarget = Mathf.MoveTowards(recoilTarget, 0f, Time.deltaTime * 9f);
         recoilPitch = Mathf.Lerp(recoilPitch, recoilTarget, Time.deltaTime * 25f);
@@ -248,6 +259,7 @@ public class FirstPersonController : MonoBehaviour
     public void Teleport(Vector3 position, float yaw, float pitch)
     {
         if (controller == null) controller = GetComponent<CharacterController>();
+        ClearSeat();
         bool was = controller.enabled;
         controller.enabled = false;
         transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -255,6 +267,35 @@ public class FirstPersonController : MonoBehaviour
         Pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
+    }
+
+    public bool TrySit(RedCanteenChair chair, Collider[] colliders)
+    {
+        if (IsSeated || !controller.enabled || GetComponent<PlayerHealth>().IsDead) return false;
+        Vector3 approach = transform.position;
+        Vector3 seatPosition = chair.transform.TransformPoint(0f, 0.02f, -0.07f);
+        Teleport(seatPosition, chair.transform.eulerAngles.y, 0f);
+        standPosition = approach;
+        seatYaw = chair.transform.eulerAngles.y;
+        seatColliders = colliders;
+        foreach (Collider collider in seatColliders)
+            if (collider != null) Physics.IgnoreCollision(controller, collider);
+        HorizontalSpeed = 0f;
+        MoveAmount = 0f;
+        return true;
+    }
+
+    public void StandUp()
+    {
+        if (IsSeated) Teleport(standPosition, transform.eulerAngles.y, Pitch);
+    }
+
+    void ClearSeat()
+    {
+        if (!IsSeated) return;
+        foreach (Collider collider in seatColliders)
+            if (collider != null) Physics.IgnoreCollision(controller, collider, false);
+        seatColliders = null;
     }
 
     public static void LockCursor(bool locked)

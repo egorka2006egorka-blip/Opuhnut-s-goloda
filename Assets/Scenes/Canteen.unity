@@ -33396,6 +33396,7 @@ GameObject:
   m_Component:
   - component: {fileID: 845909150}
   - component: {fileID: 845909151}
+  - component: {fileID: 86510270}
   m_Layer: 0
   m_Name: CodeLock_Door_RoomA
   m_TagString: Untagged
@@ -33434,6 +33435,20 @@ MonoBehaviour:
   code: 2402
   gate: {fileID: 1273871125}
   doorDir: -1
+--- !u!114 &86510270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 845909149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f07e2eec314946dab5c87caebe937c36, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BoilerRoomTeaScene
+  table: {fileID: 212957380}
+  chair: {fileID: 666235190}
 --- !u!64 &846212960
 MeshCollider:
   m_ObjectHideFlags: 0

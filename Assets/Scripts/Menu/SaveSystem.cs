@@ -147,7 +147,7 @@ public static class SaveSystem
             scene = SceneManager.GetActiveScene().name,
             savedAt = now.ToString("dd.MM.yyyy  HH:mm:ss"),
             savedTicks = now.Ticks,
-            playerPosition = fpc.transform.position,
+            playerPosition = fpc.StandingPosition,
             yaw = fpc.transform.eulerAngles.y,
             pitch = fpc.Pitch,
             health = health != null ? health.Health : 100f,

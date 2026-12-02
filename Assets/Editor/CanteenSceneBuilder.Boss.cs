@@ -132,8 +132,8 @@ public static partial class CanteenSceneBuilder
             else { l.color = new Color(1f, 0.78f, 0.52f); l.range = 7.5f; l.intensity = 0.8f; f.flicker = 0.15f; }
         }
 
-        SetupCodeLockedDoor(basement.transform, opening + shift, floorY);
-        FurnishBoilerRoom(canteen, basement.transform, floorY);
+        var boilerLock = SetupCodeLockedDoor(basement.transform, opening + shift, floorY);
+        FurnishBoilerRoom(canteen, basement.transform, floorY, boilerLock);
 
         Bounds fb = RendererBounds(floorT, new Bounds());
         info.arena = new Bounds(new Vector3(fb.center.x, floorY + 1.6f, fb.center.z), new Vector3(fb.size.x, 3.6f, fb.size.z));
@@ -172,16 +172,16 @@ public static partial class CanteenSceneBuilder
     /// Дверь в котельную подвала (Door_RoomA): в модели приоткрыта на 55° — ставим закрытой (поворот — к ближайшим 90°)
     /// и вешаем кодовый замок (CodeLock, код 2402) на стену у свободного края двери, со стороны зала.
     /// </summary>
-    static void SetupCodeLockedDoor(Transform basement, Vector3 hall, float floorY)
+    static CodeLock SetupCodeLockedDoor(Transform basement, Vector3 hall, float floorY)
     {
         var door = FindChild(basement, "Door_RoomA");
         var mf = door != null ? door.GetComponent<MeshFilter>() : null;
-        if (mf == null || mf.sharedMesh == null) { Debug.LogWarning("CanteenSceneBuilder: в подвале нет двери Door_RoomA — кодового замка не будет."); return; }
+        if (mf == null || mf.sharedMesh == null) { Debug.LogWarning("CanteenSceneBuilder: в подвале нет двери Door_RoomA — кодового замка не будет."); return null; }
         Vector3 e = door.localEulerAngles;
         door.localRotation = Quaternion.Euler(e.x, Mathf.Round(e.y / 90f) * 90f, e.z);
         SetupDoor(door);
         var gate = door.GetComponent<SwingGate>();
-        if (gate == null) return;
+        if (gate == null) return null;
 
         // Полотно (без ручки): ширина и толщина по вершинам первого подмеша.
         var mesh = mf.sharedMesh;
@@ -210,6 +210,7 @@ public static partial class CanteenSceneBuilder
         lk.code = "2402";
         lk.gate = gate;
         lk.doorDir = Vector3.Dot(-along, go.transform.right) >= 0f ? 1f : -1f;
+        return lk;
     }
 
     /// <summary>
@@ -219,7 +220,7 @@ public static partial class CanteenSceneBuilder
     /// Места заданы в координатах модели подвала (.glb, метры по X и Z); в сцену они переводятся по трём опорным
     /// объектам котельной — так не важно, как модель повёрнута и отражена при импорте.
     /// </summary>
-    static void FurnishBoilerRoom(Transform canteen, Transform basement, float floorY)
+    static void FurnishBoilerRoom(Transform canteen, Transform basement, float floorY, CodeLock boilerLock)
     {
         // Центры опорных объектов в модели подвала (X, Z).
         var anchors = new (string name, Vector2 model)[]
@@ -265,15 +266,17 @@ public static partial class CanteenSceneBuilder
         // Стол — напротив двери, длинной стороной поперёк комнаты (вдоль оси Z модели); за ним — стул (между спинкой
         // и стеной ~0,5 м), развёрнутый к двери (на −X модели). На этот стол аптечки и патроны не кладутся (LevelPropsSetup).
         Vector3 across = Dir(Vector2.up), toDoor = Dir(Vector2.left);
-        PlaceCopy(table, "BoilerRoom_Table", basement, ToWorld(new Vector2(16.6f, -22.4f)), tableLong, across, floorY);
-        PlaceCopy(chair, "BoilerRoom_Chair", basement, ToWorld(new Vector2(17.26f, -22.4f)), chairFacing, toDoor, floorY);
+        var tableCopy = PlaceCopy(table, "BoilerRoom_Table", basement, ToWorld(new Vector2(16.6f, -22.4f)), tableLong, across, floorY);
+        var chairCopy = PlaceCopy(chair, "BoilerRoom_Chair", basement, ToWorld(new Vector2(17.26f, -22.4f)), chairFacing, toDoor, floorY);
+        if (boilerLock != null)
+            boilerLock.gameObject.AddComponent<BoilerRoomTeaScene>().SetFurniture(tableCopy, chairCopy);
     }
 
     static Vector3 SnapAxis(Vector3 v) =>
         Mathf.Abs(v.x) >= Mathf.Abs(v.z) ? new Vector3(Mathf.Sign(v.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(v.z));
 
     /// <summary>Копия объекта: направление from поворачивается в to (вокруг вертикали), центр — в target, низ — на пол.</summary>
-    static void PlaceCopy(Transform source, string name, Transform parent, Vector3 target, Vector3 from, Vector3 to, float floorY)
+    static Transform PlaceCopy(Transform source, string name, Transform parent, Vector3 target, Vector3 from, Vector3 to, float floorY)
     {
         var copy = Object.Instantiate(source.gameObject, source.parent).transform;
         copy.name = name;
@@ -288,6 +291,7 @@ public static partial class CanteenSceneBuilder
             if (mf != null && mf.sharedMesh != null) copy.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
         }
         GameObjectUtility.SetStaticEditorFlags(copy.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        return copy;
     }
 
     // ---------------------------------------------------------------- Босс
