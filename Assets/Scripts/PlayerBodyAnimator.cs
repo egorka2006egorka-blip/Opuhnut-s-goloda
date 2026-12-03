@@ -58,13 +58,17 @@ public class PlayerBodyAnimator : MonoBehaviour
 
     Arm rightArm, leftArm;
     Leg rightLeg, leftLeg;
-    Transform armsRoot;
+    Transform armsRoot, hips;
+    Renderer headRenderer;
+    Vector3 hipsRest;
     Quaternion armsRootRest;
-    bool ready;
+    bool ready, wasSeated;
 
     void Awake()
     {
         if (characterRoot == null) { Debug.LogError("PlayerBodyAnimator: не задан characterRoot"); return; }
+
+        AttachHead();
 
         // Определяем, какая сторона скелета физически справа от игрока.
         Transform upR = FindBone("UpperArm.R"), upL = FindBone("UpperArm.L");
@@ -76,9 +80,35 @@ public class PlayerBodyAnimator : MonoBehaviour
         leftArm = BuildArm(ls, false);
         rightLeg = BuildLeg(rs);
         leftLeg = BuildLeg(ls);
+        hips = FindBone("Hips");
+        if (hips != null) hipsRest = hips.localPosition;
         armsRoot = FindBone("Arms_Root");
         if (armsRoot != null) armsRootRest = armsRoot.localRotation;
         ready = rightArm != null && leftArm != null;
+    }
+
+    void AttachHead()
+    {
+        Transform chest = FindBone("Chest");
+        var prefab = Resources.Load<GameObject>("Player/HeadScan");
+        if (chest == null || prefab == null) return;
+
+        var head = Instantiate(prefab, chest, false);
+        head.name = "PlayerHead";
+        // Center of the collar in MainCharacter's authored coordinates.
+        head.transform.SetPositionAndRotation(
+            characterRoot.TransformPoint(0f, -0.09f, 0.15f), transform.rotation);
+        headRenderer = head.GetComponentInChildren<MeshRenderer>();
+        UpdateHeadVisibility();
+    }
+
+    void UpdateHeadVisibility()
+    {
+        if (headRenderer == null) return;
+        // Keep the head's shadow when the first-person camera is inside the mesh.
+        headRenderer.shadowCastingMode = controller != null && controller.ThirdPerson
+            ? UnityEngine.Rendering.ShadowCastingMode.On
+            : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
     }
 
     // ---------- Поиск и подготовка костей ----------
@@ -170,6 +200,7 @@ public class PlayerBodyAnimator : MonoBehaviour
 
     void LateUpdate()
     {
+        UpdateHeadVisibility();
         if (!ready) return;
 
         float phase = controller != null ? controller.StepPhase : 0f;
@@ -181,8 +212,12 @@ public class PlayerBodyAnimator : MonoBehaviour
         ResetArm(leftArm);
 
         // Ноги.
-        AnimateLeg(rightLeg, phase, move);
-        AnimateLeg(leftLeg, phase + Mathf.PI, move);
+        bool seated = controller != null && controller.IsSeated;
+        if (hips != null && (seated || wasSeated))
+            hips.localPosition = hipsRest + (seated ? hips.parent.InverseTransformVector(-transform.up * 0.45f) : Vector3.zero);
+        wasSeated = seated;
+        AnimateLeg(rightLeg, phase, move, seated);
+        AnimateLeg(leftLeg, phase + Mathf.PI, move, seated);
 
         // С оружием плечи немного следуют за наклоном взгляда, чтобы руки дотягивались до оружия.
         if (armsRoot != null)
@@ -209,12 +244,18 @@ public class PlayerBodyAnimator : MonoBehaviour
             if (a.thumb[j] != null) a.thumb[j].localRotation = a.thumbRest[j];
     }
 
-    void AnimateLeg(Leg l, float phase, float move)
+    void AnimateLeg(Leg l, float phase, float move, bool seated)
     {
         if (l == null) return;
         l.thigh.localRotation = l.thighRest;
         l.shin.localRotation = l.shinRest;
         Vector3 right = transform.right;
+        if (seated)
+        {
+            l.thigh.rotation = Quaternion.AngleAxis(-78f, right) * l.thigh.rotation;
+            l.shin.rotation = Quaternion.AngleAxis(88f, right) * l.shin.rotation;
+            return;
+        }
         float swing = Mathf.Sin(phase) * legSwingAngle * move;
         // Колено сгибается, когда нога идёт вперёд (в воздухе).
         float knee = Mathf.Max(0f, Mathf.Cos(phase)) * kneeBendAngle * move;

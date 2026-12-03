@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Реплика из Assets/Resources/Story/lines.json. Озвучка — Assets/Resources/Voice/&lt;id&gt;.wav (Tools/GenerateVoices.ps1).</summary>
+/// <summary>Реплика из Assets/Resources/Story/lines.json. Аудиоклип загружается по пути Voice/&lt;id&gt;.</summary>
 [Serializable]
 public class DialogueLine
 {
@@ -183,7 +183,7 @@ public class DialogueSystem : MonoBehaviour
         }
         var cam = Camera.main;
         if (!IsPlaying && cam != null && (cam.transform.position - position).sqrMagnitude < 81f)
-            ShowText(line.speaker, line.text, 1.8f);
+            ShowText(line.speaker, line.text, clip == null ? 1.8f : Mathf.Max(1.8f, clip.length / Mathf.Max(0.1f, pitch)));
     }
 
     /// <summary>Оборвать всё (смена сцены, титры).</summary>

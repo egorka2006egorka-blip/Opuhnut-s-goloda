@@ -164,7 +164,7 @@ public class ServerLockdown : MonoBehaviour
         if (!FindSpawn(out Vector3 pos)) return;
         var z = sp.SpawnAt(pos);
         if (z == null) return;
-        z.Configure(90f + 25f * Solved, 1f + 0.15f * Solved, new Vector2Int(2, 6), new[] { "zombie_1", "zombie_2", "zombie_3" });
+        z.Configure(90f + 25f * Solved, 1f + 0.15f * Solved, new Vector2Int(2, 6), new[] { "zombie_1", "zombie_2", "zombie_3", "zombie_4" });
         spawned.Add(z);
     }
 

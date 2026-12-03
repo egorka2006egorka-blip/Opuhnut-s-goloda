@@ -128,6 +128,12 @@ public class PlayerWeaponHandler : MonoBehaviour
 
         UpdateAim(mouse, locked);
 
+        if (controller != null && controller.IsSeated)
+        {
+            if (locked && Controls.WasPressed(GameAction.Interact)) controller.StandUp();
+            return;
+        }
+
         lookTarget = FindLookTarget();
         lookItem = lookTarget == null && playerCamera != null ? ItemPickup.FindLook(playerCamera.transform, transform, pickupRange, pickupAngle) : null;
         lookStory = lookTarget == null && lookItem == null && playerCamera != null ? Interactable.FindLook(playerCamera.transform, transform) : null;
@@ -1040,6 +1046,11 @@ public class PlayerWeaponHandler : MonoBehaviour
     {
         text = null;
         usable = true;
+        if (controller != null && controller.IsSeated)
+        {
+            text = "Встать со стула";
+            return true;
+        }
         if (grabber != null && grabber.Held != null) return false; // предмет в руках: E держит его, другие подсказки мешают
         if (lookTarget != null && lookTarget.forSale)
         {

@@ -106,9 +106,9 @@ public class StoryDirector : MonoBehaviour
 
     static readonly WaveDef[] Waves =
     {
-        new WaveDef { title = "«Зачётные»", count = 7, maxAlive = 5, health = 100f, speed = 1f, interval = 2.5f, scale = 1f, coins = new Vector2Int(4, 9), barks = new[] { "zombie_1", "zombie_2", "zombie_3" } },
-        new WaveDef { title = "«Бегуны-опоздуны»", count = 9, maxAlive = 6, health = 55f, speed = 2.2f, interval = 1.5f, scale = 0.95f, coins = new Vector2Int(3, 7), barks = new[] { "runner_1", "runner_2" } },
-        new WaveDef { title = "«Старосты»", count = 6, maxAlive = 4, health = 260f, speed = 0.8f, interval = 3f, scale = 1.15f, coins = new Vector2Int(9, 16), barks = new[] { "starosta_1", "starosta_2" } },
+        new WaveDef { title = "«Зачётные»", count = 7, maxAlive = 5, health = 100f, speed = 1f, interval = 2.5f, scale = 1f, coins = new Vector2Int(4, 9), barks = new[] { "zombie_1", "zombie_2", "zombie_3", "zombie_4" } },
+        new WaveDef { title = "«Бегуны-опоздуны»", count = 9, maxAlive = 6, health = 55f, speed = 2.2f, interval = 1.5f, scale = 0.95f, coins = new Vector2Int(3, 7), barks = new[] { "runner_1", "runner_2", "runner_3" } },
+        new WaveDef { title = "«Старосты»", count = 6, maxAlive = 4, health = 260f, speed = 0.8f, interval = 3f, scale = 1.15f, coins = new Vector2Int(9, 16), barks = new[] { "starosta_1", "starosta_2", "starosta_3" } },
     };
 
     // ---------- Запуск ----------
@@ -638,8 +638,6 @@ public class StoryDirector : MonoBehaviour
         "Шапик — друг и геймдизайнер",
         "Декан — три недели пайки",
         "Зомби — аниматроники кафедры робототехники", "",
-        "<b>Озвучка</b>",
-        "Голоса Windows: Ирина и Павел", "",
         "<b>Особая благодарность</b>",
         "Компоту из столовой",
         "Матану, который так и не выучили", "",
